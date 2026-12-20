@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in Steam Family does not work as expected
+labels: [bug]
+body:
+  - type: checkboxes
+    attributes:
+      label: Before reporting
+      options:
+        - label: I searched the existing issues
+          required: true
+        - label: The problem still happens with no other Millennium themes or plugins and no other store userscripts enabled
+          required: true
+        - label: I wrote this report myself and reproduced the problem on my own system
+          required: true
+  - type: dropdown
+    attributes:
+      label: Which part
+      multiple: true
+      options:
+        - Millennium theme (Steam client store)
+        - Library plugin (Steam client library)
+        - Userscript (browser)
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Versions
+      description: Steam Family version (Millennium list or the userscript's @version), Steam client build date, Millennium version, or browser and userscript manager.
+      value: |
+        - Steam Family:
+        - Steam client build:
+        - Millennium:
+        - OS:
+        - Browser and userscript manager (userscript only):
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead. Screenshots help; blur names you do not want to share.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the store page of ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Diagnostics
+      description: In the Steam library, Alt + Shift + F shows a diagnostic panel. Paste its text or the browser console errors if you have them.

@@ -1,0 +1,9 @@
+{
+  "name": "family-organizer",
+  "common_name": "Steam Family Organizer",
+  "description": "Steam Family · Library → Wishlist · Alt + Shift + L · RU / EN / UK",
+  "version": "2.6.3",
+  "author": "Haticube",
+  "useBackend": false,
+  "frontend": "frontend"
+}

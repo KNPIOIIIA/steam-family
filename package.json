@@ -1,0 +1,9 @@
+{
+  "name": "steam-family",
+  "version": "2.7.1",
+  "private": true,
+  "description": "Community extension for Steam Families: who in the family owns or wants a game",
+  "license": "MIT",
+  "scripts": { "test": "bash tests/run_all.sh" },
+  "devDependencies": { "jsdom": "^25.0.1" }
+}

@@ -1,0 +1,5 @@
+body:not(:has(#sfo_box)) #game_area_purchase::before {
+ content:"Steam Family · …";
+ display:block; margin-bottom:12px; padding:10px 14px; background:#192838;
+ color:#ffcd80; border-left:3px solid #ffcd80; font:14px/20px Arial,sans-serif;
+}

@@ -1,0 +1,15 @@
+# Normalize text files to LF in the repository.
+* text=auto eol=lf
+
+*.js   text
+*.cjs  text
+*.css  text
+*.json text
+*.md   text
+*.yml  text
+*.sh   text eol=lf
+
+*.png  binary
+*.jpg  binary
+*.gif  binary
+*.zip  binary

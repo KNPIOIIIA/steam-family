@@ -1,0 +1,6 @@
+body:not(:has(#sf17bar)) #StoreTemplate div:has(>div>a[href*="steamcommunity.com"] + h2)::after,
+body:not(:has(#sf17bar)) #wishlist_ctn::before {
+ content:"Steam Family · …";display:block;box-sizing:border-box;
+ width:100%;padding:11px 14px;margin:10px 0;color:#b3d6ee;background:#1b3043;
+ font:14px/20px "Motiva Sans",Arial,sans-serif;
+}

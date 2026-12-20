@@ -1,0 +1,15 @@
+Steam Family
+Copyright (c) 2026 Andrei Zhaliaznou and Kiryl Patachyts
+Licensed under the MIT License, see LICENSE.
+
+This repository includes the Millennium plugin in
+millennium/plugins/family-organizer/, which is based on Steam Family Organizer by Haticube
+(https://github.com/Haticube/steam-family-organizer) and ships with its MIT License:
+
+  Copyright (c) 2026 Haticube
+
+That notice is kept unchanged in millennium/plugins/family-organizer/LICENSE
+and applies to the files in that folder.
+
+Steam and the Steam logo are trademarks of Valve Corporation. This project is
+not affiliated with or endorsed by Valve.
