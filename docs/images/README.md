@@ -1,6 +1,6 @@
 # Screenshots
 
-Real Steam store pages with the extension, rendered in Chromium. The family members shown are sample data.
+Real Steam store pages with Steam Family 2.7.2 (the userscript), rendered in Chromium on 21.12.2026. The family members shown are sample data. Each file here is 1x; `hd/` holds the same shot at 2x device scale.
 
 | File | Shows |
 | --- | --- |

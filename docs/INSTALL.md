@@ -1,13 +1,22 @@
 # Installing Steam Family
 
-## Windows: Steam client with Millennium
+## Which platform runs what
 
-Package: `SteamFamily-Millennium.zip` (library plugin 2.6.3 and store theme 2.7.0).
+[Millennium](https://docs.steambrew.app/users/getting-started/installation) installs on Windows and on x86_64 Linux (not on ARM, and not into a Flatpak or Snap Steam). It does not run on macOS or in Steam Deck gaming mode.
 
-1. Open the Steam install folder, the one that contains `Steam.exe`. Exit Steam completely: Steam > Exit.
+- Windows: Steam client with Millennium (below), or the userscript in a browser.
+- Linux, including Steam Deck desktop mode: Steam client with Millennium (below, Linux notes), or the userscript in a browser. Not yet checked in a real Linux client or on a Deck.
+- macOS: the userscript only, in Safari, Chrome, Edge or Firefox. The macOS Steam client cannot load Millennium, so there is nothing to install there.
+- Steam Deck gaming mode: not supported. Millennium does not load there and there is no browser with userscripts. Switch to desktop mode.
+
+## Steam client with Millennium (Windows, Linux)
+
+Package: `SteamFamily-Millennium-2.7.2.zip` (store theme 2.7.2 and library plugin 2.6.3) from the [latest release](https://github.com/KNPIOIIIA/steam-family/releases/latest).
+
+1. Open the Steam install folder: on Windows the one that contains `Steam.exe`; on Linux and Steam Deck desktop mode usually `~/.local/share/Steam` (the folder that contains `steamui`). Exit Steam completely: Steam > Exit.
 2. If you are updating, move the old `SteamFamily` and `family-organizer` folders out of the themes and plugins folders as a backup.
 3. Extract the `steamui` and `millennium` folders from the zip into the Steam folder, merging folders. Do not delete the existing `steamui` and `millennium` folders.
-4. Check the file locations relative to `Steam.exe`:
+4. Check the file locations relative to the Steam folder:
    ```
    steamui/skins/SteamFamily/skin.json
    millennium/plugins/family-organizer/plugin.json
@@ -32,7 +41,8 @@ Disable the theme and the plugin in Millennium and restart Steam. To remove the 
 ## Any browser: userscript
 
 1. Install a userscript manager, for example Tampermonkey or Violentmonkey.
-2. Open `steam-family.user.js`. The manager shows an install page; confirm it.
+2. Open `steam-family-2.7.2.user.js` from the [latest release](https://github.com/KNPIOIIIA/steam-family/releases/latest). The manager shows an install page; confirm it.
+   On macOS this works the same in Chrome, Edge and Firefox; in Safari use a Safari userscript manager (for example Tampermonkey for Safari or the Userscripts app). On Steam Deck, switch to desktop mode and use a desktop browser.
 3. Sign in on store.steampowered.com and open a game page.
 
 Other members' wishlists show only if their profile privacy allows it (Profile > Privacy settings > Wishlist).

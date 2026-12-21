@@ -1,13 +1,22 @@
 # Установка Steam Family
 
-## Windows: клиент Steam с Millennium
+## Что где работает
 
-Архив: `SteamFamily-Millennium.zip` (плагин библиотеки 2.6.3 и тема магазина 2.7.0).
+Millennium ставится на Windows и на Linux x86_64 (без ARM, без Steam из Flatpak или Snap). На macOS и в игровом режиме Steam Deck он не запускается.
 
-1. Открой папку установки Steam, где находится `Steam.exe`. Полностью закрой Steam через Steam → Exit.
+- Windows: клиент Steam с Millennium (ниже) или юзерскрипт в браузере.
+- Linux и режим рабочего стола Steam Deck: клиент Steam с Millennium (ниже) или юзерскрипт в браузере. В живом клиенте на Linux и на Deck ещё не проверено.
+- macOS: только юзерскрипт в Safari, Chrome, Edge или Firefox. Клиент Steam на macOS не загружает Millennium.
+- Игровой режим Steam Deck: не поддерживается, Millennium там не загружается, браузера с юзерскриптами нет. Переключись в режим рабочего стола.
+
+## Клиент Steam с Millennium (Windows, Linux)
+
+Архив: `SteamFamily-Millennium-2.7.2.zip` (тема магазина 2.7.2 и плагин библиотеки 2.6.3) из [последнего релиза](https://github.com/KNPIOIIIA/steam-family/releases/latest).
+
+1. Открой папку установки Steam: на Windows та, где `Steam.exe`, на Linux и Steam Deck обычно `~/.local/share/Steam` (там, где папка `steamui`). Полностью закрой Steam через Steam → Exit.
 2. Если обновляешь старую версию, перенеси старые папки `SteamFamily` и `family-organizer` за пределы папок тем и плагинов для резервной копии.
 3. Распакуй папки `steamui` и `millennium` из архива в папку Steam с объединением каталогов. Не удаляй существующие папки `steamui` и `millennium`.
-4. Проверь расположение файлов относительно `Steam.exe`:
+4. Проверь расположение файлов относительно папки Steam:
    ```
    steamui/skins/SteamFamily/skin.json
    millennium/plugins/family-organizer/plugin.json
@@ -28,7 +37,7 @@
 ## Любой браузер: юзерскрипт
 
 1. Поставь менеджер юзерскриптов, например Tampermonkey или Violentmonkey.
-2. Открой файл `steam-family.user.js`, менеджер предложит установить, подтверди.
+2. Открой файл `steam-family-2.7.2.user.js` из [последнего релиза](https://github.com/KNPIOIIIA/steam-family/releases/latest), менеджер предложит установить, подтверди.
 3. Зайди на store.steampowered.com под своим аккаунтом и открой страницу любой игры.
 
 Чужие списки желаемого видны, только если они открыты (Профиль → Приватность → Список желаемого).

@@ -2,7 +2,7 @@
   "name": "Steam Family",
   "author": "Andrei Zhaliaznou, Kiryl Patachyts",
   "description": "Steam Family · Settings, themes, RU / EN / UK · DLC, bundles, wishlist and family library",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "Patches": [
     {
       "MatchRegexString": "^https://store\\.steampowered\\.com/((app|bundle)/[0-9]+([/?#].*)?|(search|sale|wishlist|specials|category|tags|genre|explore|festival)([/?#].*)?|[?#].*)?$",

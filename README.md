@@ -4,8 +4,10 @@ A community extension that shows, on Steam store pages and in the Steam client, 
 
 It ships in two forms that share one code base:
 
-- a [Millennium](https://steambrew.app/) theme for the Steam client on Windows, plus a small library plugin;
-- a userscript for store.steampowered.com in any desktop browser with a userscript manager.
+- a [Millennium](https://steambrew.app/) theme for the Steam client on Windows and Linux, plus a small library plugin;
+- a userscript for store.steampowered.com in any desktop browser with a userscript manager (Windows, macOS, Linux, Steam Deck desktop mode).
+
+Which platform runs what: [Platforms](#platforms).
 
 ![The Steam Family panel on a game page](docs/images/store-page-ownership.png)
 
@@ -24,7 +26,7 @@ It ships in two forms that share one code base:
 </tr>
 </table>
 
-<sub>Real Steam store pages with the extension; the family members shown are sample data.</sub>
+<sub>Real Steam store pages with the extension; the family members shown are sample data. Full-resolution (2x) versions: [docs/images/hd](docs/images/hd).</sub>
 
 ## Features
 
@@ -48,16 +50,16 @@ Library (Millennium plugin `family-organizer`):
 
 Short version below. Full steps, including updating from an older version: [docs/INSTALL.md](docs/INSTALL.md) ([на русском](docs/INSTALL.ru.md)).
 
-### Windows, Steam client (Millennium)
+### Steam client with Millennium (Windows, Linux)
 
 1. Install [Millennium](https://steambrew.app/) and exit Steam completely (Steam > Exit).
-2. Download `SteamFamily-Millennium.zip` from the release and extract the `steamui` and `millennium` folders into the Steam install folder (the one with `Steam.exe`), merging with the existing folders.
+2. Download `SteamFamily-Millennium-2.7.2.zip` from the [latest release](https://github.com/KNPIOIIIA/steam-family/releases/latest) and extract the `steamui` and `millennium` folders into the Steam install folder (on Windows the one with `Steam.exe`; on Linux usually `~/.local/share/Steam`), merging with the existing folders.
 3. Start Steam. In Millennium > Themes enable **Steam Family**; in Millennium > Plugins enable **Steam Family Organizer**; allow JavaScript for themes in Millennium > General. Restart Steam.
 
 ### Any browser (userscript)
 
 1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. Open `steam-family.user.js` from the release; the manager offers to install it.
+2. Open `steam-family-2.7.2.user.js` from the [latest release](https://github.com/KNPIOIIIA/steam-family/releases/latest); the manager offers to install it.
 3. Sign in on store.steampowered.com and open any game page.
 
 The library plugin needs the Steam client and is not part of the userscript.
@@ -74,11 +76,24 @@ The library plugin needs the Steam client and is not part of the userscript.
 
 | Part | Version | Runs in |
 | --- | --- | --- |
-| Theme `SteamFamily` | 2.7.1 | Steam client on Windows with Millennium |
-| Plugin `family-organizer` | 2.6.3 | Steam client on Windows with Millennium |
-| Userscript | 2.7.1 | Desktop browsers with a userscript manager |
+| Theme `SteamFamily` | 2.7.2 | Steam client with Millennium (Windows, Linux) |
+| Plugin `family-organizer` | 2.6.3 | Steam client with Millennium (Windows, Linux) |
+| Userscript | 2.7.2 | Desktop browsers with a userscript manager |
 
-Install steps and testing so far cover Windows only. Millennium also runs on Linux, but this extension has not been checked there. The Steam client on macOS does not support Millennium; use the userscript.
+## Platforms
+
+[Millennium](https://docs.steambrew.app/users/getting-started/installation) installs on Windows and on x86_64 Linux (not on ARM, and not into a Flatpak or Snap Steam). It does not run on macOS or in Steam Deck gaming mode, so the theme and the library plugin cannot load there.
+
+| Platform | What runs | Checked |
+| --- | --- | --- |
+| Windows, Steam client | Theme and library plugin (Millennium) | On the main developer's own client; full pass: [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) |
+| Linux desktop, Steam client | Theme and library plugin (Millennium) | Not yet checked in a real client |
+| Steam Deck, desktop mode | Theme and library plugin (Millennium for Linux), or the userscript in a desktop browser | Not yet checked on a Deck |
+| Steam Deck, gaming mode | Nothing: Millennium does not load there and there is no browser with userscripts | |
+| macOS, Steam client | Nothing: Millennium does not support macOS | |
+| macOS, Windows, Linux browsers | Userscript (Chrome, Edge, Firefox, Safari with a userscript manager) | Chromium and Firefox engines on Linux, automated, on live Steam pages; Safari not checked |
+
+The library plugin needs the Steam client, so in a browser there is no "Family" entry in the library; the Family tab opens from the store's wishlist page instead.
 
 ## Known limits
 
@@ -93,8 +108,8 @@ There is no build step. The files under `steamui/`, `millennium/` and `userscrip
 
 ```
 npm install          # jsdom, for the tests only
-npm test             # 9 suites: units, bundles, editions, DLC, limits, views, plugin bridge, regressions
-scripts/package.sh   # release files into dist/
+npm test             # 10 suites: units, bundles, editions, DLC, limits, views, plugin bridge, regressions, request load
+scripts/package.sh   # versioned release files into dist/
 ```
 
 The tests load the shipped files into jsdom with Steam's responses recorded from public store endpoints (`tests/fixtures/`, prices in UAH, 21.12.2026). No network is used. Results of the last audit: [docs/AUDIT.md](docs/AUDIT.md).

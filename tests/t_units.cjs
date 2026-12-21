@@ -73,13 +73,13 @@ function plan(lic, pkg) {
 const L = (...apps) => ({ apps: new Set(apps), packs: new Set() });
 // Empty library, AE: base 87 + Upgrade 719 = 806, savings 93 vs 899 (Brief Г).
 let s = plan(L(), 1431931);
-assert.match(s, /Lowest checked total806 ₴/); assert.match(s, /Anniversary Upgrade719 ₴/); assert.match(s, /Fallout 487 ₴/); assert.match(s, /Savings93 ₴/);
+assert.match(s, /Lowest checked total806₴/); assert.match(s, /Anniversary Upgrade719₴/); assert.match(s, /Fallout 487₴/); assert.match(s, /Savings93₴/);
 // Only Creations Bundle missing: buy it alone, 359, savings 540 (Brief Г).
 s = plan(L(377160, 435870, 480630, 435880, 435881, 490650, 480631, 404090), 1431931);
-assert.match(s, /Lowest checked total359 ₴/); assert.match(s, /Savings540 ₴/);
+assert.match(s, /Lowest checked total359₴/); assert.match(s, /Savings540₴/);
 // Upgrade without base must add the base (Brief Г "Один Upgrade без базы не подходит").
 s = plan(L(), 1425181);
-assert.match(s, /requires the base game/); assert.match(s, /806 ₴/);
+assert.match(s, /requires the base game/); assert.match(s, /806₴/);
 // Everything owned: no repurchase price.
 s = plan(L(377160, 435870, 480630, 435880, 435881, 490650, 480631, 404090, 3868650), 1431931);
 assert.match(s, /No additional purchase needed/); assert.doesNotMatch(s, /₴/);
@@ -87,11 +87,18 @@ assert.match(s, /No additional purchase needed/); assert.doesNotMatch(s, /₴/);
 s = plan(null, 1431931); assert.match(s, /could not be checked/);
 ok('edition27 real-price scenarios: 806/93, 359/540, base prerequisite, all-owned, no-licence');
 
-// ---- 5. money(): currency side follows the page sample ----
-assert.equal(t.money(199100, '1 991₴').replace(/\s/g, ' '), '1,991 ₴');
-assert.equal(t.money(1999, '$19.99'), '$ 19.99', 'symbol on the left stays on the left');
-assert.equal(t.money(5990, 'R$ 59,90'), 'R$ 59.9');
-ok('money() keeps the currency side of the sample');
-
+// ---- 5. money(): Steam's own format for the currency, taken from the price Steam printed ----
+// Samples are what Steam's store prints for each currency (UAH, JPY: whole units; BRL, JPY: space after the symbol).
+const fmt = [
+  // [minor units, sample Steam printed, expected]
+  [199100, '1 991₴', '1 991₴'], [8700, '87₴', '87₴'], [180300, '87₴', '1 803₴'], [66367, '1 991₴', '664₴'],
+  [1999, '$19.99', '$19.99'], [1916, '$19.99', '$19.16'], [123456, '$19.99', '$1,234.56'], [500, '$19.99', '$5.00'],
+  [5990, '59,90€', '59,90€'], [123456, '59,90€', '1.234,56€'], [123456, '1 234,56€', '1 234,56€'], [5990, '59,90 €', '59,90 €'],
+  [5990, 'R$ 59,90', 'R$ 59,90'], [123450, 'R$ 59,90', 'R$ 1.234,50'], [5000, 'R$ 59,90', 'R$ 50,00'],
+  [59900, '599 pуб.', '599 pуб.'], [129900, '599 pуб.', '1 299 pуб.'],
+  [198000, '¥ 1,980', '¥ 1,980'], [98000, '¥ 1,980', '¥ 980'], [1234500, '¥ 980', '¥ 12,345'],
+];
+for (const [n, sample, want] of fmt) assert.equal(t.money(n, sample), want, 'money(' + n + ', ' + JSON.stringify(sample) + ')');
+ok('money() keeps symbol side, spacing, decimal mark and fraction digits for UAH, USD, EUR, BRL, RUB, JPY (' + fmt.length + ' cases)');
 p.window.close();
 console.log('PASS t_units (' + pass + ' groups, seed ' + SEED + ')');

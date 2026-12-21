@@ -372,15 +372,70 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
     setTimeout(()=>{if(pageBatch?.read===read)pageBatch=undefined},60000);
     return read;
   }
+  // Store request pacing and per-viewer cache (SF-09). At most 3 requests in flight, starts at least 250 ms apart,
+  // a 429 pauses every request for Retry-After (or 2 s, 4 s) and is retried twice. Answers are kept for 10 minutes
+  // per signed-in SteamID in sessionStorage (memory when storage is blocked); Refresh clears them.
+  const net27={gap:250,max:3,active:0,last:0,pause:0,wait:[],ttl:600000,mem:new Map()};
+  try{net27.pause=Number(sessionStorage.getItem('sf272.pause'))||0}catch{}
+  async function slot27(){
+    while(net27.active>=net27.max)await new Promise(done=>net27.wait.push(done));
+    net27.active++;
+    for(let at;(at=Math.max(net27.last+net27.gap,net27.pause))>Date.now();)await new Promise(done=>setTimeout(done,at-Date.now()));
+    net27.last=Date.now();
+  }
+  function free27(){net27.active--;net27.wait.shift()?.()}
+  async function fetch27(url,init={},ms=15000){
+    for(let attempt=0;;attempt++){
+      if(net27.pause-Date.now()>60000)throw Error('HTTP 429');
+      await slot27();
+      let r;
+      try{r=await fetch(url,{...init,signal:AbortSignal.timeout(ms)})}finally{free27()}
+      if(r.status!==429)return r;
+      const after=(r.headers.get('retry-after')||'').trim();
+      let wait=/^\d+$/.test(after)?Number(after)*1000:after?Date.parse(after)-Date.now():NaN;
+      if(!(wait>=0))wait=2000*2**attempt;
+      net27.pause=Math.max(net27.pause,Date.now()+wait);
+      try{sessionStorage.setItem('sf272.pause',String(net27.pause))}catch{}
+      if(attempt>=2||wait>60000)return r;
+    }
+  }
+  function viewer27(){
+    const id=String(identity().steamid||ssr().UserConfig?.steamid||window.g_steamID||'');
+    return /^\d{17}$/.test(id)?id:'';
+  }
+  function key27(viewer,name){
+    let h=2166136261;for(let i=0;i<name.length;i++)h=Math.imul(h^name.charCodeAt(i),16777619);
+    return 'sf272.'+viewer+'.'+name.length+'.'+(h>>>0).toString(36);
+  }
+  function recall27(name){
+    const viewer=viewer27();if(!viewer)return null;
+    const k=key27(viewer,name);let v=net27.mem.get(k);
+    if(!v)try{v=JSON.parse(sessionStorage.getItem(k))}catch{}
+    return v&&v.name===name&&Date.now()-v.at<net27.ttl?v.value:null;
+  }
+  function keep27(name,value){
+    const viewer=viewer27();if(!viewer)return;
+    const k=key27(viewer,name),v={at:Date.now(),name,value};net27.mem.set(k,v);
+    try{sessionStorage.setItem(k,JSON.stringify(v))}catch{}
+  }
+  function forget27(viewer){
+    for(const k of [...net27.mem.keys()])if(k.startsWith('sf272.'+viewer+'.'))net27.mem.delete(k);
+    try{for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k?.startsWith('sf272.'+viewer+'.'))sessionStorage.removeItem(k)}}catch{}
+  }
   async function get(method,data){
-    const q=new URLSearchParams({input_protobuf_encoded:btoa(String.fromCharCode(...data))});
-    const r=await fetch('/um/'+method+'/?'+q,{credentials:'same-origin',redirect:'error',cache:'no-store',
-      headers:{Accept:'application/octet-stream'},signal:AbortSignal.timeout(15000)});
+    const b64=btoa(String.fromCharCode(...data)),name='um.'+method+'.'+b64,saved=recall27(name);
+    if(typeof saved==='string')return fields(Uint8Array.from(atob(saved),c=>c.charCodeAt(0)));
+    const q=new URLSearchParams({input_protobuf_encoded:b64});
+    const r=await fetch27('/um/'+method+'/?'+q,{credentials:'same-origin',redirect:'error',cache:'no-store',
+      headers:{Accept:'application/octet-stream'}},15000);
     const code=r.headers.get('x-eresult');
     if(!r.ok) throw Error(method+' HTTP '+r.status);
     if(code && code!=='1') throw Error(method+' EResult '+code);
     if(!r.headers.get('content-type')?.includes('octet-stream')) throw Error(method+tr22(" — неожиданный ответ"," — unexpected response"," — неочікувана відповідь"));
-    return fields(new Uint8Array(await r.arrayBuffer()));
+    const bytes=new Uint8Array(await r.arrayBuffer()),value=fields(bytes);
+    let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    if(method!=='FamilyGroups/GetSharedLibraryApps'||value[1]?.length)keep27(name,btoa(bin));
+    return value;
   }
   function owners(a){
     const ids=[];
@@ -411,14 +466,19 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
     try{return JSON.parse(document.getElementById('application_config')?.getAttribute('data-userinfo')||'null')||ssr().UserConfig||{}}catch{return {}}
   }
   const bundlePage=/^\/bundle\/\d+/.test(location.pathname);
+  // Steam's own format for the currency, read from a price Steam printed (SF-01): symbol side, the space between
+  // symbol and number, decimal mark, fraction digits and thousands separator ("$19.99", "R$ 59,90", "59,90€", "1 991₴").
   function money(n,sample){
-    const unit=(sample||'').replace(/[\d.,\s\u00a0]+/g,'').trim();
-    const amount=(n/100).toLocaleString(locale22(),{maximumFractionDigits:2});
-    return !unit?amount:(sample||'').trim().startsWith(unit)?unit+' '+amount:amount+' '+unit;
+    const s=String(sample||'').trim(),m=s.match(/^(.*?)(\d(?:[\d.,\s\u00a0\u202f']*\d)?)(.*)$/);
+    if(!m)return (n/100).toLocaleString(locale22(),{maximumFractionDigits:2});
+    const [,head,num,tail]=m,dec=num.match(/([.,])(\d{1,2})$/),whole=dec?num.slice(0,-dec[0].length):num;
+    const digits=dec?dec[2].length:0,group=whole.match(/\D/)?.[0]??(dec?dec[1]===','?'.':',':/\S/.test(head)?',':' ');
+    const v=Math.round(Math.abs(n)*10**digits/100),int=String(Math.floor(v/10**digits)).replace(/\B(?=(\d{3})+$)/g,group);
+    return (n<0?'-':'')+head+int+(digits?(dec[1])+String(v%10**digits).padStart(digits,'0'):'')+tail;
   }
   let licenses;
   function personalData(){
-    if(!licenses)licenses=fetch('/dynamicstore/userdata/',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(7000)})
+    if(!licenses)licenses=fetch27('/dynamicstore/userdata/',{credentials:'same-origin',cache:'no-store'},7000)
       .then(r=>r.ok?r.json():null).then(v=>v&&Array.isArray(v.rgOwnedApps)&&Array.isArray(v.rgOwnedPackages)?
       {apps:new Set(v.rgOwnedApps.map(Number)),packs:new Set(v.rgOwnedPackages.map(Number))}:null).catch(()=>null);
     return licenses;
@@ -731,12 +791,7 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
     const {names,editions,singles,parent,focus}=cat;
     const title=id=>names.get(id)||data.games[id]?.n||'App '+id;
     const link=(url,text)=>{const a=el('a','',text);a.href=url;return a};
-    const format=n=>{
-      const sample=offer.sample;
-      const unit=sample.replace(/[\d.,\s]/g,'');
-      const amount=(n/100).toLocaleString(locale22(),{maximumFractionDigits:2});
-      return sample.startsWith(unit)?unit+' '+amount:amount+' '+unit;
-    };
+    const format=n=>money(n,offer.sample);
     const unit=x=>x.sample?.replace(/[\d.,\s]/g,'');
     const members=[...new Set([me,...data.members])],nick=s=>(data.people[s]?.n||'…'+s.slice(-4))+(s===me?t(' (ты)',' (you)',' (ти)'):'');
     const needBase=!offer.ids.includes(parent)&&(parent!==focus||offer.ids.some(id=>singles.some(x=>x.ids.includes(id)))||editions.some(x=>x.ids.includes(parent)&&x.ids.some(id=>offer.ids.includes(id))));
@@ -1370,12 +1425,12 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
               if(!a?.price||!Number.isSafeInteger(a.amount)||a.amount<0||a.bundle)continue;
               const currency=a.price.replace(/[\d.,\s]+/g,'');
               if(!currency)continue;
-              sums.set(currency,(sums.get(currency)||0)+a.amount);found++;
+              const sum=sums.get(currency)||{n:0,sample:a.price};sum.n+=a.amount;sums.set(currency,sum);found++;
             }
             if(i+40<games.length)await new Promise(done=>setTimeout(done,450));
           }
         }catch{}finally{
-          price.querySelector('b').textContent=found?[...sums].map(([unit,n])=>'≈ '+money(n,unit)).join(' + '):tr22("Нет цен","No prices","Немає цін");
+          price.querySelector('b').textContent=found?[...sums.values()].map(x=>'≈ '+money(x.n,x.sample)).join(' + '):tr22("Нет цен","No prices","Немає цін");
           calc.textContent=tr22("Учтено ","Counted ","Враховано ")+found+tr22(" из "," of "," з ")+games.length+(found<games.length?tr22(" · повторить"," · retry"," · повторити"):'');
           calc.disabled=false;
         }
@@ -1509,7 +1564,7 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
           const result=el('div'),compare=button(tr22("Сравнить предложения","Compare offers","Порівняти пропозиції"),async()=>{
             compare.disabled=true;result.textContent=tr22("Проверяю предложения Steam…","Checking Steam offers…","Перевіряю пропозиції Steam…");
             try{
-              const r=await fetch('/app/'+id+'/',{credentials:'same-origin',signal:AbortSignal.timeout(12000)});
+              const r=await fetch27('/app/'+id+'/',{credentials:'same-origin'},12000);
               if(!r.ok||!new URL(r.url).pathname.startsWith('/app/'+id+'/'))throw Error();
               const html=await r.text();
               const doc=new DOMParser().parseFromString(html.replace(/<(img|iframe|source|video|audio|link|object|embed)\b[^>]*>/gi,''),'text/html');
@@ -1668,11 +1723,12 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
     }
     async function reload(force){
       if(busy)return;busy=true;
+      if(force&&me)forget27(me);
       try{
         if(wish){revision++;place();bar.setAttribute('aria-busy','true');bar.textContent=tr22("Семья Steam · Загружаю библиотеку и списки желаемого…","Steam Family · Loading library and wishlists…","Родина Steam · Завантажую бібліотеку та списки бажаного…")}
         let d;
         if(!force)try{const saved=JSON.parse(sessionStorage.getItem(key));if(saved&&Date.now()-saved.at<(saved.failed.length?120000:600000))d=saved}catch{}
-        if(!d){d=await load(force);try{sessionStorage.setItem(key,JSON.stringify(d))}catch{}}
+        if(!d){if(force)forget27(me);d=await load(force);try{sessionStorage.setItem(key,JSON.stringify(d))}catch{}}
         data=d;missing=d.failed.length;
         for(const rec of seen.values())rec.b.remove();
         seen.clear();details.clear();page=0;
@@ -1700,7 +1756,7 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
       }
       if(!/^\d{17}$/.test(me)&&wish){
         try{
-          const r=await fetch('/search/',{credentials:'same-origin',signal:AbortSignal.timeout(7000)});
+          const r=await fetch27('/search/',{credentials:'same-origin'},7000);
           const tag=(await r.text()).match(/<div[^>]*id="application_config"[^>]*>/i)?.[0];
           const u=JSON.parse(new DOMParser().parseFromString(tag||'','text/html').querySelector('#application_config')?.getAttribute('data-userinfo')||'{}');
           me=String(u.steamid);cc=u.country_code||cc;
@@ -1803,7 +1859,7 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
   }
   async function refresh(){
     if(btn.disabled)return;
-    if(body.childNodes.length) try{sessionStorage.removeItem('sf190.'+identity().steamid)}catch{}
+    if(body.childNodes.length){try{sessionStorage.removeItem('sf190.'+identity().steamid)}catch{};forget27(viewer27())}
     btn.disabled=true;
     licenses=undefined;checked261.clear();jobs263.clear();
     try{if(prefs.dlc)prepareDlc()}catch{}
@@ -1814,9 +1870,13 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
   }
   async function support(){
     try{
-      const r=await fetch('/api/appdetails?appids='+app+'&filters=categories',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+      const saved=recall27('appdetails.'+app);
+      if(typeof saved==='boolean')return saved;
+      const r=await fetch27('/api/appdetails?appids='+app+'&filters=categories',{cache:'no-store'},6000);
       const cats=(await r.json())[app]?.data?.categories;
-      if(cats?.some(c=>Number(c.id)===62))return true;
+      const shared=!!cats?.some(c=>Number(c.id)===62);
+      if(Array.isArray(cats))keep27('appdetails.'+app,shared);
+      return shared;
     }catch{}
     return false;
   }
@@ -1879,7 +1939,10 @@ body:not(:has(#sf17bar)) #wishlist_ctn::before {
     const panel=el('details'),summary=el('summary'),scroll=el('div','scroll'),table=el('table');
     panel.open=wrap.querySelector('details')?.open??prefs.dlcOpen;
     const total=[...rows.keys()].filter(id=>people.some(p=>has(id,p))).length;
-    summary.append(el('strong','',tr22("Семья Steam","Steam Family","Родина Steam")),el('span','',total?tr22("Подтверждено в семье · ","Confirmed in family · ","Підтверджено в родині · ")+total+tr22(" из "," of "," з ")+rows.size:tr22("Владение DLC не подтверждено","DLC ownership unconfirmed","Володіння DLC не підтверджено")),el('b','',tr22("Сравнить DLC","Compare DLC","Порівняти DLC")));
+    // Steam's game page lists at most 200 DLC; its "Browse all (758)" link gives the real count (SF-02).
+    const listed=Number(section.querySelector('a[href*="/dlc/'+app+'/"] em')?.textContent.replace(/\D/g,''))||0;
+    const shown=listed>rows.size?rows.size+tr22(" показано из "," shown of "," показано з ")+listed:'';
+    summary.append(el('strong','',tr22("Семья Steam","Steam Family","Родина Steam")),el('span','',total?tr22("Подтверждено в семье · ","Confirmed in family · ","Підтверджено в родині · ")+total+tr22(" из "," of "," з ")+(shown||rows.size):tr22("Владение DLC не подтверждено","DLC ownership unconfirmed","Володіння DLC не підтверджено")+(shown?' · '+shown:'')),el('b','',tr22("Сравнить DLC","Compare DLC","Порівняти DLC")));
     summary.querySelector('b').append(' ',glyph('down',15));
     const head=table.createTHead().insertRow();
     head.append(el('th','',tr22("Дополнение","Add-on","Доповнення")));

@@ -22,7 +22,7 @@ const lines = host => Object.fromEntries([...host.shadowRoot.querySelectorAll('.
   const L = lines(h);
   assert.match(L.B[0], /All owned · 2 of 2/, 'B: 2/2 editions');
   assert.equal(L.B[1], '—', 'no repurchase price for B');
-  assert.match(L.A[1], /^1.128\s?₴$/, 'A pays the full visible price');
+  assert.match(L.A[1], /^1 128₴$/, 'A pays the full visible price');
   // Item selector (bundle page: no focus app): each edition, then "All items" again
   const h0 = p.t.comparison(p.t.personalize(node, o, { apps: new Set(), packs: new Set() }), d, SID.A, 0, null);
   const sel = h0.shadowRoot.querySelector('select'); const hh = h0;
@@ -42,7 +42,7 @@ const lines = host => Object.fromEntries([...host.shadowRoot.querySelectorAll('.
   const L = lines(p.t.comparison(p.t.personalize(node, o, { apps: new Set(), packs: new Set() }), d, SID.A, 377160, null));
   assert.doesNotMatch(L.B[0], /All owned/);
   assert.match(L.B[0], /1\/2/);
-  assert.notEqual(L.B[1], '—'); assert.doesNotMatch(L.B[1], /≈ 0 ₴/);
+  assert.notEqual(L.B[1], '—'); assert.doesNotMatch(L.B[1], /≈ 0\s?₴/);
   console.log('PASS В Skyrim unknown: partial stays partial, price is not 0 (' + L.B[1] + ')');
 }
 // Fallout Franchise 3782: personal price from Steam (A 1/8, 1 991 ₴) is kept; B estimate 2/8 ≈ 1 803 ₴; not 2 043 ₴.
@@ -51,9 +51,9 @@ const lines = host => Object.fromEntries([...host.shadowRoot.querySelectorAll('.
   d.games[404090] = { o: [SID.B], type: 3 }; d.games[22370] = { o: [SID.A], type: 1 };
   const { node, o } = offers[3782];
   const L = lines(p.t.comparison(p.t.personalize(node, o, { apps: new Set([22370]), packs: new Set([2644]) }), d, SID.A, 377160, null));
-  assert.match(L.A[0], /1 of 8/); assert.match(L.A[1], /^1.991 ₴$/);
-  assert.match(L.B[0], /2 of 8/); assert.match(L.B[1], /^≈ 1.803 ₴$/, 'estimate marked with ≈');
+  assert.match(L.A[0], /1 of 8/); assert.match(L.A[1], /^1 991₴$/);
+  assert.match(L.B[0], /2 of 8/); assert.match(L.B[1], /^≈ 1 803₴$/, 'estimate marked with ≈');
   assert.doesNotMatch(JSON.stringify(L), /2.043/);
-  console.log('PASS В Franchise 3782: A 1/8 1 991 ₴ personal, B 2/8 ≈ 1 803 ₴ estimate');
+  console.log('PASS В Franchise 3782: A 1/8 1 991₴ personal, B 2/8 ≈ 1 803₴ estimate (Steam format)');
 }
 process.exit(0);
